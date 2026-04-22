@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MHP - IHC</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --container-bg: #1e1e1e;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --accent-blue: #007bff;
+            --accent-green: #28a745;
+            --accent-red: #dc3545;
+            --border-radius: 12px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app-container {
+            background-color: var(--container-bg);
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 800px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+        }
+
+        header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #333;
+            text-align: center;
+        }
+
+        h1 { margin: 0; font-size: 24px; color: var(--text-main); }
+
+        #rules-panel {
+            padding: 15px 30px;
+            background-color: rgba(255, 255, 255, 0.05);
+            font-size: 14px;
+            color: var(--text-muted);
+            border-bottom: 1px solid #333;
+            text-align: center;
+        }
+
+        main {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            position: relative;
+        }
+
+        .hidden { display: none !important; }
+        .view-section { width: 100%; text-align: center; }
+
+        /* Telas de Introdução de cada Etapa */
+        #stage-intro {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid #333;
+            padding: 40px;
+            border-radius: var(--border-radius);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        #stage-intro h3 { color: var(--accent-blue); font-size: 22px; margin-top: 0; }
+        #stage-intro p { font-size: 16px; line-height: 1.6; margin-bottom: 30px; }
+
+        /* Estilos da Tela Inicial */
+        .difficulty-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .diff-btn {
+            background: transparent;
+            border: 2px solid #555;
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .diff-btn:hover { border-color: var(--text-main); }
+        .diff-btn.active { background-color: var(--accent-blue); border-color: var(--accent-blue); }
+
+        button.primary-action {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-weight: bold;
+        }
+
+        button.primary-action:hover { background-color: #0056b3; }
+
+        /* Estilos da Area de Teste */
+        #stimulus-area {
+            width: 100%;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* O GIF */
+        .gif-display {
+            max-width: 100%;
+            height: 250px;
+            object-fit: contain;
+            border-radius: 8px;
+            pointer-events: none;
+            margin-bottom: 20px;
+        }
+
+        /* Barra de Tempo  */
+        #progress-container {
+            width: 100%;
+            max-width: 400px;
+            height: 10px;
+            background: #444;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+        #progress-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--accent-green);
+            /* A transição será injetada via JS */
+        }
+
+        /* Estilos do Sinal de Ação */
+        .action-signal {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .action-signal:active { transform: scale(0.95); }
+
+        /* Stroop Text */
+        .stroop-text { font-size: 48px; font-weight: bold; letter-spacing: 2px; }
+
+        /* Botões de Escolha */
+        #choice-buttons { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; }
+        .choice-btn {
+            border: none; padding: 15px 30px; font-size: 18px; border-radius: 8px;
+            cursor: pointer; color: white; font-weight: bold; min-width: 120px;
+        }
+
+        /* Etapa 3 (Memória) */
+        .memory-sequence { font-size: 64px; font-weight: bold; letter-spacing: 8px; font-family: monospace; }
+        .memory-input-area { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 100%; }
+        
+        /* CORREÇÃO DO CAMPO DE TEXTO */
+        .memory-input-area input {
+            font-size: 22px; 
+            padding: 12px; 
+            text-align: center; 
+            border-radius: 8px;
+            border: 1px solid #555; 
+            background-color: #333; 
+            color: white; 
+            letter-spacing: 2px; 
+            width: 100%; 
+            max-width: 320px; /* Impede que fique muito pequeno ou muito grande */
+            box-sizing: border-box; /* Garante que o padding não quebre a largura */
+        }
+
+        .memory-input-area input::placeholder {
+            color: #888;
+            letter-spacing: normal;
+            font-size: 18px;
+        }
+
+        /* Estilos da Tela de Resultados */
+        .result-card {
+            background-color: rgba(255, 255, 255, 0.05); padding: 20px; border-radius: var(--border-radius);
+            margin-bottom: 20px; text-align: left; width: 100%; box-sizing: border-box;
+        }
+        .result-card h3 { margin-top: 0; color: var(--accent-blue); }
+        .feedback { font-size: 14px; color: var(--text-muted); margin-top: 10px; }
+
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>
+        <h1 id="main-title">Teste MHP</h1>
+    </header>
+
+    <div id="rules-panel">
+        <strong>Status:</strong> Aguardando configuração inicial.
+    </div>
+
+    <main>
+        <div id="view-setup" class="view-section">
+            <p>Selecione a dificuldade do teste antes de começarmos:</p>
+            <div class="difficulty-selector">
+                <button class="diff-btn active" data-diff="facil">Fácil</button>
+                <button class="diff-btn" data-diff="medio">Médio</button>
+                <button class="diff-btn" data-diff="dificil">Difícil</button>
+            </div>
+            <button id="btn-start" class="primary-action">Iniciar Avaliação</button>
+        </div>
+
+        <div id="view-test" class="view-section hidden">
+            
+            <div id="stage-intro" class="hidden">
+                <h3 id="intro-title">Título da Etapa</h3>
+                <p id="intro-text">Texto explicativo da regra.</p>
+                <button id="btn-start-stage" class="primary-action">Estou Pronto!</button>
+            </div>
+
+            <div id="stimulus-area">
+                <img id="anim-waiting" class="gif-display hidden" src="fava_passando_de_baixo_da_mesa.gif" alt="Aguarde...">
+                
+                <div id="signal-action" class="action-signal hidden"></div>
+                <div id="signal-text" class="stroop-text hidden"></div>
+                
+                <div id="memory-display" class="memory-sequence hidden"></div>
+                
+                <div id="progress-container" class="hidden">
+                    <div id="progress-bar"></div>
+                </div>
+            </div>
+
+            <button id="btn-action-simple" class="primary-action hidden" style="background-color: var(--accent-green);">CLIQUE AQUI</button>
+            
+            <div id="choice-buttons" class="hidden"></div>
+            
+            <div id="memory-input-container" class="memory-input-area hidden">
+                <input type="text" id="memory-input" autocomplete="off" placeholder="Digite a sequência">
+                <button id="btn-submit-memory" class="primary-action">Confirmar Resposta</button>
+            </div>
+        </div>
+
+        <div id="view-results" class="view-section hidden">
+            <h2>Relatório de Desempenho MHP</h2>
+            
+            <div class="result-card">
+                <h3>Etapa 1: Reação Simples</h3>
+                <p>Tempo: <strong id="res-t1">--</strong> ms</p>
+            </div>
+
+            <div class="result-card">
+                <h3>Etapa 2: Reação de Escolha</h3>
+                <p>Tempo: <strong id="res-t2">--</strong> ms | Resultado: <strong id="res-t2-acc">--</strong></p>
+            </div>
+
+            <div class="result-card">
+                <h3>Etapa 3: Memória de Trabalho</h3>
+                <p>Alvo: <strong id="res-t3-target">--</strong> | Sua Resposta: <strong id="res-t3-ans">--</strong></p>
+            </div>
+
+            <button id="btn-restart" class="primary-action" style="margin-top: 20px;">Refazer Avaliação</button>
+        </div>
+
+    </main>
+</div>
+
+<script>
+    // --- Configurações ---
+    const config = {
+        facil: { waitMin: 1500, waitMax: 2500, etapa2Options: 2, stroopMode: false, etapa3Digits: 5 },
+        medio: { waitMin: 2000, waitMax: 3500, etapa2Options: 4, stroopMode: false, etapa3Digits: 7 },
+        dificil: { waitMin: 2500, waitMax: 5000, etapa2Options: 4, stroopMode: true, etapa3Digits: 9 }
+    };
+
+    let currentDifficulty = 'facil';
+    let currentStage = 0; 
+    let startTime = 0;
+    let timeoutId = null;
+    let isWaiting = false;
+
+    let resultsData = { etapa1Time: 0, etapa2Time: 0, etapa2Correct: false, etapa3Target: "", etapa3Ans: "" };
+
+    const colorPalette = [
+        { id: 'red', hex: '#dc3545', name: 'VERMELHO' },
+        { id: 'blue', hex: '#007bff', name: 'AZUL' },
+        { id: 'green', hex: '#28a745', name: 'VERDE' },
+        { id: 'purple', hex: '#6f42c1', name: 'ROXO' }
+    ];
+    let correctColorId = '';
+
+    // Elementos do DOM
+    const rulesPanel = document.getElementById('rules-panel');
+    const mainTitle = document.getElementById('main-title');
+    const viewSetup = document.getElementById('view-setup');
+    const viewTest = document.getElementById('view-test');
+    const viewResults = document.getElementById('view-results');
+    
+    // Introdução
+    const stageIntro = document.getElementById('stage-intro');
+    const introTitle = document.getElementById('intro-title');
+    const introText = document.getElementById('intro-text');
+    const btnStartStage = document.getElementById('btn-start-stage');
+
+    // Estímulos
+    const animWaiting = document.getElementById('anim-waiting'); 
+    const signalAction = document.getElementById('signal-action');
+    const signalText = document.getElementById('signal-text');
+    const memoryDisplay = document.getElementById('memory-display');
+    const progressContainer = document.getElementById('progress-container');
+    const progressBar = document.getElementById('progress-bar');
+    
+    // Inputs
+    const btnActionSimple = document.getElementById('btn-action-simple');
+    const choiceButtonsContainer = document.getElementById('choice-buttons');
+    const memoryInputContainer = document.getElementById('memory-input-container');
+    const memoryInput = document.getElementById('memory-input');
+
+    // Setup inicial
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            e.target.classList.add('active');
+            currentDifficulty = e.target.dataset.diff;
+        });
+    });
+
+    document.getElementById('btn-start').addEventListener('click', () => { setView('view-test'); showIntro(1); });
+    document.getElementById('btn-restart').addEventListener('click', resetApp);
+
+    function setView(viewId) {
+        viewSetup.classList.add('hidden');
+        viewTest.classList.add('hidden');
+        viewResults.classList.add('hidden');
+        document.getElementById(viewId).classList.remove('hidden');
+    }
+
+    function resetApp() {
+        currentStage = 0;
+        setView('view-setup');
+        rulesPanel.innerHTML = "<strong>Status:</strong> Aguardando configuração inicial.";
+        mainTitle.innerText = "Teste MHP (Model Human Processor)";
+    }
+
+    function getRandomWaitTime() {
+        const conf = config[currentDifficulty];
+        return Math.floor(Math.random() * (conf.waitMax - conf.waitMin + 1)) + conf.waitMin;
+    }
+
+    function hideAllStimuli() {
+        stageIntro.classList.add('hidden');
+        animWaiting.classList.add('hidden');
+        signalAction.classList.add('hidden');
+        signalText.classList.add('hidden');
+        memoryDisplay.classList.add('hidden');
+        btnActionSimple.classList.add('hidden');
+        choiceButtonsContainer.classList.add('hidden');
+        memoryInputContainer.classList.add('hidden');
+        progressContainer.classList.add('hidden');
+    }
+
+    // ==========================================
+    // LÓGICA DAS TELAS DE REGRAS (INTRO)
+    // ==========================================
+    function showIntro(stage) {
+        currentStage = stage;
+        hideAllStimuli();
+        stageIntro.classList.remove('hidden');
+        
+        mainTitle.innerText = `Etapa ${stage} de 3`;
+
+        if (stage === 1) {
+            rulesPanel.innerHTML = "<strong>Status:</strong> Leia as instruções da Etapa 1.";
+            introTitle.innerText = "Etapa 1: Reação Simples";
+            introText.innerHTML = "<strong>A Regra:</strong><br><br>Você verá o GIF rodando na tela. Fique atento! Assim que o GIF desaparecer, um <strong>botão verde</strong> vai surgir.<br><br>Sua tarefa é clicar nesse botão o mais rápido que conseguir.";
+            btnStartStage.onclick = runStage1;
+        } 
+        else if (stage === 2) {
+            rulesPanel.innerHTML = "<strong>Status:</strong> Leia as instruções da Etapa 2.";
+            introTitle.innerText = "Etapa 2: Reação de Escolha";
+            if(config[currentDifficulty].stroopMode) {
+                introText.innerHTML = "<strong>A Regra:</strong><br><br>O GIF rodará e desaparecerá. Uma palavra colorida vai surgir.<br><br>Sua tarefa é clicar no botão que corresponde à <strong>COR DA TINTA</strong> da palavra, ignorando o que está escrito.";
+            } else {
+                introText.innerHTML = "<strong>A Regra:</strong><br><br>O GIF rodará e desaparecerá. Um círculo de cor vai surgir.<br><br>Sua tarefa é clicar no botão que tem o nome exato da cor que apareceu.";
+            }
+            btnStartStage.onclick = runStage2;
+        } 
+        else if (stage === 3) {
+            rulesPanel.innerHTML = "<strong>Status:</strong> Leia as instruções da Etapa 3.";
+            introTitle.innerText = "Etapa 3: Memória de Trabalho";
+            introText.innerHTML = `<strong>A Regra:</strong><br><br>Aguarde aparecer uma sequência de ${config[currentDifficulty].etapa3Digits} números.<br><br>Sua tarefa é memorizar os números antes que a barra acabe. Depois, você precisará digitá-los.`;
+            btnStartStage.onclick = runStage3;
+        }
+    }
+
+    // ==========================================
+    // LÓGICA DE EXECUÇÃO DAS ETAPAS
+    // ==========================================
+
+    function runStage1() {
+        hideAllStimuli();
+        rulesPanel.innerHTML = "<strong>Foco:</strong> Clique no botão assim que o GIF sumir!";
+        animWaiting.classList.remove('hidden'); 
+        isWaiting = true;
+
+        timeoutId = setTimeout(() => {
+            isWaiting = false;
+            animWaiting.classList.add('hidden'); // GIF some
+            btnActionSimple.classList.remove('hidden');
+            startTime = performance.now();
+        }, getRandomWaitTime());
+    }
+
+    // Evita queima de largada na etapa 1 e 2
+    document.getElementById('stimulus-area').addEventListener('mousedown', () => {
+        if ((currentStage === 1 || currentStage === 2) && isWaiting) {
+            clearTimeout(timeoutId);
+            alert("Queima de largada! Você clicou enquanto o GIF ainda rodava. Respire fundo, vamos reiniciar a etapa.");
+            if(currentStage === 1) showIntro(1);
+            if(currentStage === 2) showIntro(2);
+        }
+    });
+
+    btnActionSimple.addEventListener('click', () => {
+        if(currentStage !== 1) return;
+        const endTime = performance.now();
+        resultsData.etapa1Time = Math.round(endTime - startTime);
+        setTimeout(() => showIntro(2), 500); // Vai para a tela de regra 2
+    });
+
+    function runStage2() {
+        hideAllStimuli();
+        rulesPanel.innerHTML = "<strong>Foco:</strong> Tome a decisão certa assim que o GIF sumir!";
+        animWaiting.classList.remove('hidden'); 
+        isWaiting = true;
+
+        const conf = config[currentDifficulty];
+        let availableColors = colorPalette.slice(0, conf.etapa2Options);
+        choiceButtonsContainer.innerHTML = '';
+        
+        timeoutId = setTimeout(() => {
+            isWaiting = false;
+            animWaiting.classList.add('hidden'); // GIF some
+            
+            let targetColorObj = availableColors[Math.floor(Math.random() * availableColors.length)];
+            correctColorId = targetColorObj.id;
+
+            if(conf.stroopMode) {
+                let textOptions = availableColors.filter(c => c.id !== targetColorObj.id);
+                let textObj = textOptions[Math.floor(Math.random() * textOptions.length)] || targetColorObj; 
+                signalText.innerText = textObj.name;
+                signalText.style.color = targetColorObj.hex;
+                signalText.classList.remove('hidden');
+            } else {
+                signalAction.style.backgroundColor = targetColorObj.hex;
+                signalAction.classList.remove('hidden');
+            }
+
+            availableColors.forEach(color => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.style.backgroundColor = color.hex;
+                btn.innerText = color.name;
+                btn.onclick = () => handleChoiceClick(color.id);
+                choiceButtonsContainer.appendChild(btn);
+            });
+            choiceButtonsContainer.classList.remove('hidden');
+
+            startTime = performance.now();
+        }, getRandomWaitTime());
+    }
+
+    function handleChoiceClick(clickedId) {
+        if(currentStage !== 2) return;
+        const endTime = performance.now();
+        resultsData.etapa2Time = Math.round(endTime - startTime);
+        resultsData.etapa2Correct = (clickedId === correctColorId);
+        setTimeout(() => showIntro(3), 500); // Vai para tela de regra 3
+    }
+
+    function runStage3() {
+        hideAllStimuli();
+        rulesPanel.innerHTML = "<strong>Foco:</strong> Memorize os números antes do tempo acabar!";
+        
+        // O GIF aparece e NÃO SERÁ ESCONDIDO nesta etapa
+        animWaiting.classList.remove('hidden'); 
+        
+        const digits = config[currentDifficulty].etapa3Digits;
+        let seq = "";
+        for(let i=0; i<digits; i++) seq += Math.floor(Math.random() * 10);
+        resultsData.etapa3Target = seq;
+
+        // Tempo de suspense antes de mostrar os números
+        setTimeout(() => {
+            memoryDisplay.innerText = seq;
+            memoryDisplay.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+
+            // Reset da barra de animação
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '100%';
+
+            // Força o navegador a aplicar o estilo sem transição antes de iniciar a animação
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    progressBar.style.transition = 'width 3s linear';
+                    progressBar.style.width = '0%';
+                });
+            });
+
+            // Após 3 segundos (tempo de memorização)
+            setTimeout(() => {
+                memoryDisplay.classList.add('hidden');
+                progressContainer.classList.add('hidden');
+                
+                // Mostra o campo de input. O GIF continua visível na tela!
+                memoryInputContainer.classList.remove('hidden');
+                memoryInput.value = '';
+                memoryInput.focus();
+                
+                rulesPanel.innerHTML = "<strong>Foco:</strong> Digite a sequência (Não deixe o GIF te distrair!)";
+            }, 3000);
+
+        }, getRandomWaitTime()); 
+    }
+
+    document.getElementById('btn-submit-memory').addEventListener('click', () => {
+        if(currentStage !== 3) return;
+        resultsData.etapa3Ans = memoryInput.value;
+        showResults();
+    });
+
+    function showResults() {
+        setView('view-results');
+        mainTitle.innerText = "Avaliação Concluída";
+        rulesPanel.innerHTML = "<strong>Finalizado.</strong> Compare a teoria do GOMS e MHP com a sua prática.";
+
+        document.getElementById('res-t1').innerText = resultsData.etapa1Time;
+        document.getElementById('res-t2').innerText = resultsData.etapa2Time;
+        
+        const accEl = document.getElementById('res-t2-acc');
+        accEl.innerText = resultsData.etapa2Correct ? "ACERTO" : "ERRO";
+        accEl.style.color = resultsData.etapa2Correct ? "var(--accent-green)" : "var(--accent-red)";
+
+        document.getElementById('res-t3-target').innerText = resultsData.etapa3Target;
+        
+        const ansEl = document.getElementById('res-t3-ans');
+        ansEl.innerText = resultsData.etapa3Ans || "(vazio)";
+        ansEl.style.color = (resultsData.etapa3Target === resultsData.etapa3Ans) ? "var(--accent-green)" : "var(--accent-red)";
+    }
+
+</script>
+</body>
+</html>
